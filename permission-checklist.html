@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>실행·감사 권한 분리 설계 체크리스트 | @guga.builder</title>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #080b12;
+      --surface: #111726;
+      --surface-2: #182135;
+      --surface-hover: #1e2942;
+      --border: #273452;
+      --border-strong: #3b4f7a;
+      --text: #f3f6fc;
+      --muted: #9aa8c7;
+      --dim: #6f7fa3;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.13);
+      --accent-border: rgba(56, 189, 248, 0.4);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.12);
+      --emerald-border: rgba(52, 211, 153, 0.4);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.12);
+      --shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    [data-theme="light"] {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-2: #eef2f8;
+      --surface-hover: #e5ebf5;
+      --border: #dce3ef;
+      --border-strong: #b9c5db;
+      --text: #0f172a;
+      --muted: #475569;
+      --dim: #64748b;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.10);
+      --accent-border: rgba(2, 132, 199, 0.35);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.10);
+      --emerald-border: rgba(5, 150, 105, 0.35);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.10);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.10);
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .pill.accent { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); }
+    .pill.emerald { color: var(--emerald); border-color: var(--emerald-border); background: var(--emerald-soft); }
+    .pill.amber { color: var(--amber); background: var(--amber-soft); border-color: rgba(251, 191, 36, 0.35); }
+    .pill.rose { color: var(--rose); background: var(--rose-soft); border-color: rgba(251, 113, 133, 0.35); }
+
+    h1 {
+      font-size: clamp(23px, 3vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .quote-box {
+      background: var(--surface-2);
+      border-left: 4px solid var(--accent);
+      padding: 15px 18px;
+      border-radius: 0 12px 12px 0;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: var(--surface-hover); border-color: var(--border-strong); transform: translateY(-1px); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #06101d; }
+    [data-theme="light"] .btn.primary { color: #ffffff; }
+
+    /* Progress Bar Card */
+    .progress-card {
+      position: sticky;
+      top: 12px;
+      z-index: 20;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .progress-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--emerald));
+      transition: width 0.25s ease;
+    }
+
+    /* Section Headers */
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .sec-head h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+    .sec-head p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* Matrix Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th, td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--surface-2); color: var(--muted); font-weight: 700; }
+    tr:last-child td { border-bottom: none; }
+
+    /* Checklist Items */
+    .chk-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chk-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .chk-item:hover { border-color: var(--accent-border); background: var(--surface-hover); }
+    .chk-item input[type="checkbox"] {
+      margin-top: 3px;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--emerald);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .chk-body { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+    .chk-title { font-size: 14px; font-weight: 700; color: var(--text); }
+    .chk-desc { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+    .chk-item.checked {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+    }
+    .chk-item.checked .chk-title {
+      color: var(--emerald);
+    }
+
+    /* 3-Phase Cards */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 820px) { .phase-grid { grid-template-columns: 1fr; } }
+
+    .phase-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .phase-card h3 { font-size: 15px; font-weight: 800; }
+    .phase-card p { font-size: 13px; color: var(--muted); line-height: 1.55; }
+
+    footer {
+      text-align: center;
+      font-size: 13px;
+      color: var(--dim);
+      padding-top: 12px;
+    }
+
+    /* A4 Print Styles */
+    @media print {
+      :root, [data-theme="dark"] {
+        --bg: #ffffff;
+        --surface: #ffffff;
+        --surface-2: #f8fafc;
+        --border: #cbd5e1;
+        --border-strong: #94a3b8;
+        --text: #0f172a;
+        --muted: #334155;
+        --dim: #475569;
+        --accent: #0284c7;
+        --emerald: #059669;
+        --amber: #b45309;
+        --rose: #be123c;
+        --shadow: none;
+      }
+      body { background: #fff; color: #000; }
+      .wrap { max-width: 100%; padding: 0; gap: 12px; }
+      .controls, .progress-card { display: none !important; }
+      .card { box-shadow: none; break-inside: avoid; page-break-inside: avoid; padding: 14px; }
+      .chk-item { break-inside: avoid; padding: 8px 10px; }
+      @page { size: A4; margin: 14mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Header -->
+    <header class="card">
+      <div class="top-bar">
+        <div style="flex: 1; min-width: 260px;">
+          <div class="badge-row">
+            <span class="pill accent">ARCHITECTURE CHECKLIST · @guga.builder</span>
+            <span class="pill emerald">EXECUTION vs READ-ONLY AUDIT</span>
+            <span class="pill">ANY INDUSTRY · ANY STACK</span>
+          </div>
+          <h1>실행·감사 권한 분리 설계 체크리스트</h1>
+          <p class="subtitle">
+            만능 AI 1명에서 3+7 멀티에이전트 조직도로 전환하기 위한 업종 무관 24문항 아키텍처 검증표
+          </p>
+        </div>
+        <div class="controls">
+          <button type="button" id="btn-theme" class="btn">☀️ 라이트 모드</button>
+          <button type="button" id="btn-reset" class="btn">🔄 체크 초기화</button>
+          <button type="button" id="btn-print" class="btn primary">🖨️ A4 인쇄 / PDF</button>
+        </div>
+      </div>
+
+      <div class="quote-box">
+        “프로덕션 AI의 사고는 모델의 지능이 낮아서가 아니라, 실행 권한과 검증 권한이 한곳에 섞여 있기 때문에 발생합니다. 어떤 업종과 기술 스택에도 바로 적용할 수 있도록, 쓰기(Execution)와 읽기(Audit)의 경계를 설계하는 4단계 검증 체크리스트입니다.”
+      </div>
+    </header>
+
+    <!-- Sticky Progress Bar -->
+    <section class="progress-card" aria-label="아키텍처 점검 진행률">
+      <div class="progress-head">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <strong style="font-size:14px;">📊 아키텍처 준비도</strong>
+          <span id="maturity-badge" class="pill rose">단일 모델 의존 구간 (권한 분리 시급)</span>
+        </div>
+        <strong id="progress-text" style="font-size:14px; color:var(--accent);">0 / 24 (0%)</strong>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </section>
+
+    <!-- Part 0: 4-Layer Permission Boundary Matrix -->
+    <section class="card">
+      <div class="sec-head">
+        <div>
+          <h2>Part 0 · 권한 분리 아키텍처 매트릭스 (4-Layer Boundary)</h2>
+          <p>프롬프트 문장보다 먼저 고정해야 할 계층별 허용 권한과 절대 금지 경계입니다.</p>
+        </div>
+        <span class="pill accent">Separation of Duties</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 21%;">계층 (Layer)</th>
+              <th style="width: 19%;">허용 권한</th>
+              <th style="width: 30%;">핵심 책임</th>
+              <th style="width: 30%;">절대 금지 행위 (Hard Guardrail)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Execution Layer</strong><br><small style="color:var(--accent);">실행 에이전트 (3)</small></td>
+              <td><span class="pill accent">제한된 쓰기 · 변환</span></td>
+              <td>원시 데이터 정제 · 외부 맥락 해석 · 핵심 운영 브리핑 산출</td>
+              <td>자기 결과물 셀프 승인 · 코드 내 운영 규칙 임의 하드코딩 금지</td>
+            </tr>
+            <tr>
+              <td><strong>Sealed Black-Box Core</strong><br><small style="color:var(--amber);">봉인된 코어</small></td>
+              <td><span class="pill amber">격리된 규칙 저장소</span></td>
+              <td>고유 운영 규칙 · 의사결정 경계 · 세부 최적화 로직 보호</td>
+              <td>프롬프트 평문 · 외부 로그 · 공개 콘텐츠에 내부 로직 노출 금지</td>
+            </tr>
+            <tr>
+              <td><strong>Read-Only Audit Layer</strong><br><small style="color:var(--emerald);">독립 감사관 (7)</small></td>
+              <td><span class="pill emerald">Strict Read-Only (쓰기 0%)</span></td>
+              <td>도메인별 독립 교차 검증 · 기준 이탈 탐지 · PASS / FAIL 판정</td>
+              <td>원본 DB·파일·코드 직접 수정 및 오류 수치 임의 보정 금지</td>
+            </tr>
+            <tr>
+              <td><strong>Human-in-the-Loop</strong><br><small style="color:var(--muted);">최종 의사결정 (10%)</small></td>
+              <td><span class="pill">최종 승인 · 예외 결정</span></td>
+              <td>최종 실행 승인 · 팀 매니지먼트 · 현장 품질과 고객 경험 집중</td>
+              <td>반복 수치 수기 대조 · 원시 로그 수동 병합 금지</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Part 1: Execution Layer Separation -->
+    <section class="card" data-part="1">
+      <div class="sec-head">
+        <div>
+          <h2>Part 1 · 실행 레이어 역할 분리 점검 (Execution Separation)</h2>
+          <p>정제·해석·연산을 하나의 거대 프롬프트에 몰아넣지 않았는지 확인합니다.</p>
+        </div>
+        <span class="pill accent" id="sub-1">0 / 6</span>
+      </div>
+      <div class="chk-list">
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">1. 입력 정제(Parser)·맥락 추정(Forecaster)·최적화(Optimizer) 역할이 분리되어 있는가?</span>
+            <span class="chk-desc">원시 데이터 클리닝, 외부 상황 해석, 실행 브리핑 생성을 단일 모델 호출로 한 번에 처리하지 않습니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">2. 비정형 자연어 추론과 확정적 수치 연산 계층이 분리되어 있는가?</span>
+            <span class="chk-desc">언어 모델은 맥락 신호 해석에 집중하고, 합계·단가·올림 계산은 결정론적 연산 계층에 위임합니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">3. 입력 초입에서 노이즈(비표준 텍스트·빈 값·중복 요약 행)를 자동 차단하는가?</span>
+            <span class="chk-desc">오염된 입력이 다음 단계로 넘어가 잘못된 의사결정을 증폭시키지 않도록 입구 필터를 고정합니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">4. 중간 연산 복잡성을 숨기고 10초 안에 판단 가능한 핵심 브리핑만 출력하는가?</span>
+            <span class="chk-desc">수백 줄의 내부 로그 대신 최종 판단에 필요한 수량·근거·경고만 직관적으로 노출합니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">5. 이미 확정된 스냅샷 데이터가 있을 때 외부 플랫폼 재수집 없이 재사용하는가?</span>
+            <span class="chk-desc">동일 시점 데이터를 불필요하게 다시 수집해 생기는 부하와 숫자 불일치를 원천 차단합니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">6. 실행 도중 실패나 충돌 시 저장소 부분 손상을 막는 원자적 저장(또는 중단 게이트)이 있는가?</span>
+            <span class="chk-desc">쓰기 작업 중 오류가 발생해도 기존 정상 상태 파일이 깨지거나 절반만 덮어써지지 않습니다.</span>
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <!-- Part 2: Read-Only Independent Audit -->
+    <section class="card" data-part="2">
+      <div class="sec-head">
+        <div>
+          <h2>Part 2 · 읽기 전용 독립 감사 레이어 점검 (Read-Only Audit)</h2>
+          <p>실행 주체가 스스로 통과 도장을 찍는 편향을 구조적으로 제거했는지 확인합니다.</p>
+        </div>
+        <span class="pill emerald" id="sub-2">0 / 6</span>
+      </div>
+      <div class="chk-list">
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">7. 결과를 만든 실행 에이전트와 이를 검증하는 감사 에이전트가 분리되어 있는가?</span>
+            <span class="chk-desc">동일 컨텍스트·동일 페르소나가 자신의 출력물을 셀프 리뷰하며 오류를 합리화하지 못하게 합니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">8. 모든 감사 서브에이전트의 쓰기·수정·외부 전송 권한이 0%로 잠겨 있는가?</span>
+            <span class="chk-desc">감사 레이어는 오직 Read-Only 도구만 보유하여 코드·DB·설정에 손댈 수 없어야 합니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">9. 감사관이 오류를 발견했을 때 임의로 고치지 않고 근거와 차단 판정(FAIL)만 반환하는가?</span>
+            <span class="chk-desc">조용한 임시 수정 대신 명확한 위반 사유와 재현 조건을 리포트하여 근본 원인을 고치게 합니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">10. '전체 점검해 줘' 대신 도메인별(수량·정산·근태·정책·보안·손익 등) 감사 관점이 나뉘어 있는가?</span>
+            <span class="chk-desc">한 명의 포괄 감사관은 세부 모순을 놓치므로, 영역마다 전담 독립 감사 노드를 배치합니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">11. 모든 필수 감사 항목 PASS 전에는 최종 배포·발주·알림 실행이 차단되는가?</span>
+            <span class="chk-desc">권고 수준이 아니라 통과하지 못하면 다음 단계로 넘어가지 못하는 배포 게이트(Gate)로 작동합니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">12. 0원·음수·누락·극단 이상치 같은 경계 조건을 검증하는 자동 회귀 테스트가 매번 실행되는가?</span>
+            <span class="chk-desc">한 번 막았던 장애 케이스가 후속 수정 과정에서 다시 부활하지 않도록 테스트 게이트를 유지합니다.</span>
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <!-- Part 3: Black-Box Core & Governance -->
+    <section class="card" data-part="3">
+      <div class="sec-head">
+        <div>
+          <h2>Part 3 · 블랙박스 코어 &amp; 보안·거버넌스 점검 (Core Isolation)</h2>
+          <p>경쟁 우위인 핵심 코어와 민감 정보가 외부나 실행 코드에 노출되지 않도록 격리합니다.</p>
+        </div>
+        <span class="pill amber" id="sub-3">0 / 6</span>
+      </div>
+      <div class="chk-list">
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">13. 실행 로직(코드)과 비즈니스 운영 규칙(단가·임계값·예외 기준)이 완전히 분리되어 있는가?</span>
+            <span class="chk-desc">비즈니스 조건이 바뀔 때 코드를 건드리지 않고 격리된 규칙 데이터만 수정해 즉시 대응합니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">14. 특정 일자·케이스 숫자를 억지로 맞추는 사후 임시 보정 상수가 금지되어 있는가?</span>
+            <span class="chk-desc">과거 결과를 역산해 끼워 맞춘 임시 배수는 다음 국면에서 더 큰 오차를 유발하므로 원천 배제합니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">15. 고객 연락처·상세 주소·실명 등 개인 식별 정보(PII)가 저장·전송 시 자동 비식별화되는가?</span>
+            <span class="chk-desc">외부 API, 로그, 콘텐츠 파이프라인에 개인정보 원문이 흘러들어가지 않도록 마스킹을 강제합니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">16. 대외 콘텐츠·공유 문서에 핵심 알고리즘·고유 레시피·원시 매출·원가 0% 노출 검열이 있는가?</span>
+            <span class="chk-desc">아키텍처 설계 철학은 나누되, 경쟁력과 직결된 내부 코어 수치는 블랙박스 안에 봉인합니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">17. 규칙·모델 업데이트 후 구버전 캐시나 백그라운드 잔재 프로세스가 완전히 제거되는가?</span>
+            <span class="chk-desc">과거 버전 가중치나 옛 캐시가 메모리에 남아 새 규칙과 충돌하는 사고를 배포 절차로 막습니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">18. 이미 확정 발행된 과거 공식 기록(예측·정산·감사 로그)이 재실행 시 변조되지 않는가?</span>
+            <span class="chk-desc">사후 점검은 별도 로그로 남기고, 당시 공식 확정 스냅샷은 불변(Immutable)으로 보존합니다.</span>
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <!-- Part 4: Human-in-the-Loop 10% & Continuity -->
+    <section class="card" data-part="4">
+      <div class="sec-head">
+        <div>
+          <h2>Part 4 · Human-in-the-Loop 10% &amp; 운영 지속성 점검 (Human Gate)</h2>
+          <p>시스템이 90%의 검증을 끝낸 뒤, 최종 결정자가 핵심 10%에만 집중할 수 있는지 확인합니다.</p>
+        </div>
+        <span class="pill" id="sub-4">0 / 6</span>
+      </div>
+      <div class="chk-list">
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">19. 시스템이 처리할 90%(정제·추정·감사)와 인간이 맡을 10%(최종 승인·팀·품질)가 명문화되어 있는가?</span>
+            <span class="chk-desc">자동화 범위를 무리하게 100%로 잡기보다 인간 최종 게이트의 책임 경계를 분명히 합니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">20. 최종 승인 화면에서 산출 결과와 함께 왜 그 값이 나왔는지 근거와 감사 결과가 보이는가?</span>
+            <span class="chk-desc">불투명한 결론 숫자만 던지지 않고, 핵심 근거 요약을 함께 보여 빠른 승인을 돕습니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">21. 감사 통과 건은 자동 통과시키고, 예외·경고 항목만 사람에게 하이라이트하는가?</span>
+            <span class="chk-desc">정상 항목까지 사람이 다시 검산하는 이중 노동을 없애야 의사결정 피로가 실제로 줄어듭니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">22. 외부 장애나 데이터 결손 시 안전한 기본 모드(Fallback) 전환 또는 즉시 중단 스위치가 있는가?</span>
+            <span class="chk-desc">입력 이상 상황에서 AI가 억지 추론을 밀어붙이지 않고 즉시 안전 대기 상태로 멈춥니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">23. 실제 결과와 오차가 났을 때 임시 땜질이 아니라 원인 분해 후 구조 개선으로 환류되는가?</span>
+            <span class="chk-desc">오차의 원인이 데이터·맥락·규칙 중 어디인지 분해한 뒤 테스트 케이스와 함께 영구 보완합니다.</span>
+          </div>
+        </label>
+        <label class="chk-item">
+          <input type="checkbox" />
+          <div class="chk-body">
+            <span class="chk-title">24. 운영 담당자가 바뀌어도 개인의 기억력이 아니라 체크리스트와 권한 구조로 품질이 유지되는가?</span>
+            <span class="chk-desc">특정 개인의 감에 의존하지 않고 표준화된 구조 위에서 일관된 운영 결과를 재현합니다.</span>
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <!-- 3-Phase Adoption Roadmap -->
+    <section class="card">
+      <div class="sec-head">
+        <div>
+          <h2>🚀 오늘 바로 적용하는 3단계 권한 분리 전환 로드맵</h2>
+          <p>거창한 인프라를 한 번에 구축하지 않아도, 지금 쓰는 워크플로우에서 바로 시작할 수 있는 순서입니다.</p>
+        </div>
+        <span class="pill emerald">Actionable Steps</span>
+      </div>
+      <div class="phase-grid">
+        <div class="phase-card">
+          <span class="pill accent" style="align-self:flex-start;">Phase 1 · 오늘 바로 적용</span>
+          <h3>생성과 검증 세션 분리하기</h3>
+          <p>지금 사용하는 AI에게 결과를 만들게 한 뒤 같은 창에서 "틀린 곳 없니?"라고 묻지 마세요. 새 세션을 열어 기준표만 넣고 오류만 찾게 하는 것만으로도 환각 수용률이 급감합니다.</p>
+        </div>
+        <div class="phase-card">
+          <span class="pill emerald" style="align-self:flex-start;">Phase 2 · 1주 내 적용</span>
+          <h3>감사 쓰기 권한 0% 잠금</h3>
+          <p>자동화 파이프라인에 검증 에이전트를 추가하되 파일·DB 수정 도구는 완전히 빼세요. PASS / FAIL 판정과 위반 근거만 출력하게 고정하면 셀프 타협을 원천 차단할 수 있습니다.</p>
+        </div>
+        <div class="phase-card">
+          <span class="pill amber" style="align-self:flex-start;">Phase 3 · 프로덕션 전환</span>
+          <h3>규칙 분리 및 블랙박스 봉인</h3>
+          <p>실행 코드 안에 섞여 있던 단가·임계값·예외 규칙을 외부 설정으로 빼내고, 핵심 최적화 코어와 고객·직원 PII 경계를 분리 보호하는 3+7 구조로 완성합니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>실행과 검증의 분리가 무결점 운영의 시작입니다 · <strong>@guga.builder</strong> (System Builder &amp; Offline Store Operator)</p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_PREFIX = "guga_arch_chk_";
+      var checkboxes = Array.prototype.slice.call(document.querySelectorAll('input[type="checkbox"]'));
+      var progressFill = document.getElementById("progress-fill");
+      var progressText = document.getElementById("progress-text");
+      var maturityBadge = document.getElementById("maturity-badge");
+
+      function updateUI() {
+        var total = checkboxes.length;
+        var checkedCount = 0;
+
+        checkboxes.forEach(function (cb, idx) {
+          var row = cb.closest(".chk-item");
+          if (cb.checked) {
+            checkedCount++;
+            row.classList.add("checked");
+            try { localStorage.setItem(STORAGE_PREFIX + idx, "1"); } catch (e) {}
+          } else {
+            row.classList.remove("checked");
+            try { localStorage.removeItem(STORAGE_PREFIX + idx); } catch (e) {}
+          }
+        });
+
+        var pct = Math.round((checkedCount / total) * 100);
+        progressFill.style.width = pct + "%";
+        progressText.textContent = checkedCount + " / " + total + " (" + pct + "%)";
+
+        // Update maturity badge
+        maturityBadge.className = "pill";
+        if (checkedCount <= 7) {
+          maturityBadge.classList.add("rose");
+          maturityBadge.textContent = "단일 모델 의존 구간 (권한 분리 시급)";
+        } else if (checkedCount <= 15) {
+          maturityBadge.classList.add("amber");
+          maturityBadge.textContent = "부분 분리 구간 (읽기 전용 감사 강화 필요)";
+        } else if (checkedCount <= 21) {
+          maturityBadge.classList.add("accent");
+          maturityBadge.textContent = "준프로덕션 구간 (코어 격리·불변성 보완)";
+        } else {
+          maturityBadge.classList.add("emerald");
+          maturityBadge.textContent = "프로덕션 무결점 아키텍처 준비 완료";
+        }
+
+        // Per-part subtotals (Parts 1..4)
+        [1, 2, 3, 4].forEach(function (partNum) {
+          var sec = document.querySelector('section[data-part="' + partNum + '"]');
+          if (!sec) return;
+          var inputs = sec.querySelectorAll('input[type="checkbox"]');
+          var sub = 0;
+          for (var i = 0; i < inputs.length; i++) {
+            if (inputs[i].checked) sub++;
+          }
+          var badge = document.getElementById("sub-" + partNum);
+          if (badge) badge.textContent = sub + " / " + inputs.length;
+        });
+      }
+
+      checkboxes.forEach(function (cb, idx) {
+        try {
+          if (localStorage.getItem(STORAGE_PREFIX + idx) === "1") {
+            cb.checked = true;
+          }
+        } catch (e) {}
+        cb.addEventListener("change", updateUI);
+      });
+
+      document.getElementById("btn-theme").addEventListener("click", function () {
+        var root = document.documentElement;
+        var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        this.textContent = next === "dark" ? "☀️ 라이트 모드" : "🌙 옵시디언 다크";
+      });
+
+      document.getElementById("btn-reset").addEventListener("click", function () {
+        checkboxes.forEach(function (cb, idx) {
+          cb.checked = false;
+          try { localStorage.removeItem(STORAGE_PREFIX + idx); } catch (e) {}
+        });
+        updateUI();
+      });
+
+      document.getElementById("btn-print").addEventListener("click", function () {
+        window.print();
+      });
+
+      updateUI();
+    })();
+  </script>
+</body>
+</html>
