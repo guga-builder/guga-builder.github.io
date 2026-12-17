@@ -724,16 +724,63 @@
       gap: 6px;
       margin-top: 10px;
     }
-    .dm-gate-box {
-      background: var(--surface);
-      border: 1px dashed var(--border-strong);
-      border-radius: 12px;
-      padding: 12px 14px;
-      font-size: 12.5px;
-      color: var(--muted);
-      line-height: 1.65;
+    .download-gate {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
     }
-    .dm-gate-box strong { color: var(--text); }
+    .gate-step {
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .gate-step-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .gate-step h3 { font-size: 18px; font-weight: 900; }
+    .gate-step p { font-size: 13.5px; color: var(--muted); }
+    .gate-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .gate-status {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+    .gate-note {
+      font-size: 12px;
+      color: var(--dim);
+    }
+    .downloads-panel[hidden] { display: none !important; }
+    .downloads-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-top: 6px;
+      animation: fadeIn 0.25s ease forwards;
+    }
+    .downloads-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
 
     /* Footer */
     .footer {
@@ -767,6 +814,7 @@
       .audit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .nav-links { display: none; }
       .card { padding: 18px; }
+      .gate-actions .btn, .launch-card .btn { width: 100%; }
     }
     @media print {
       .nav-shell, .btn, .scenario-bar, .tab-bar { display: none !important; }
@@ -794,7 +842,7 @@
       </nav>
       <div style="display:flex; gap:8px; align-items:center;">
         <button type="button" id="theme-toggle" class="btn sm">☀️ 라이트 모드</button>
-        <a href="#checklists" class="btn sm primary">점검표 신청 방법</a>
+        <a href="#checklists" class="btn sm primary">무료 점검표 받기</a>
       </div>
     </div>
   </header>
@@ -814,7 +862,7 @@
           <div class="hero-actions">
             <a href="#simulator" class="btn primary">▶ 3+7 라이브 데모 콘솔 체험하기</a>
             <a href="#outputs" class="btn emerald">📊 실전 산출물 템플릿 보기</a>
-            <a href="#checklists" class="btn">🔒 무료 점검표 DM 신청 안내</a>
+            <a href="#checklists" class="btn">📥 무료 점검표 다운로드</a>
           </div>
           <div class="metrics-strip">
             <div class="metric-box">
@@ -1203,63 +1251,73 @@
       </div>
     </section>
 
-    <!-- 4. Free Checklists DM Funnel Preview -->
+    <!-- 4. Free Checklists Follow-to-Download Section -->
     <section id="checklists" class="card">
       <div class="section-head">
         <div>
-          <span class="eyebrow amber">DM ONLY · FOLLOW &amp; COMMENT ACCESS</span>
-          <h2 class="section-title">매장 &amp; 시스템 무료 점검표 신청 안내 (DM 전용 배포)</h2>
+          <span class="eyebrow emerald">FREE DOWNLOAD · FOLLOW TO UNLOCK</span>
+          <h2 class="section-title">무료 발주 체크리스트 &amp; 2주 검증표 다운로드</h2>
           <p class="section-desc">
-            두 체크리스트 웹 템플릿은 무분별한 재배포를 막고 실무 소통을 이어가기 위해 공개 링크를 직접 걸지 않습니다. 팔로우 후 댓글 키워드를 남겨주시면 개별 DM으로 전용 접속 링크를 보내드립니다.
+            매장 발주·재고 점검에 바로 활용할 수 있는 체크리스트 PDF(14페이지)와 2주 검증표 엑셀 파일을 무료로 내려받을 수 있습니다. 1단계 팔로우 버튼을 누르면 2단계 다운로드 버튼이 바로 열립니다.
           </p>
         </div>
       </div>
 
-      <div class="launch-grid">
-        <div class="launch-card">
-          <div>
-            <span class="eyebrow emerald" style="margin-bottom:10px;">🔒 DM 전용 배포 · 팔로우 &amp; 댓글 [점검표]</span>
-            <h3>오프라인 매장 AI 자동화 · 4중 교차 점검표</h3>
-            <p>
-              대형 프랜차이즈 매장에서 실제로 활용 중인 발주·정산·근태·마감 4단계 교차 검증 20문항 인터랙티브 진단 템플릿입니다. 체크 즉시 취약 구간 진단이 자동으로 표시됩니다.
-            </p>
-            <div class="launch-meta">
-              <span class="pill">발주 오차 차단</span>
-              <span class="pill">정산 2중 검증</span>
-              <span class="pill">근태·주휴 검산</span>
-              <span class="pill">A4 PDF 인쇄 지원</span>
-            </div>
+      <div class="download-gate">
+        <div class="gate-step">
+          <div class="gate-step-top">
+            <span class="pill accent">STEP 01 · THREADS FOLLOW</span>
+            <span class="pill">새 탭 열림</span>
           </div>
-          <div class="dm-gate-box">
-            <strong>신청 방법 (3단계):</strong><br />
-            1. <strong>@guga.builder</strong> 팔로우 (비팔로우 시 DM 누락 방지)<br />
-            2. 고정 게시물 댓글에 <strong>[점검표]</strong> 남기기<br />
-            3. 전용 인터랙티브 웹 링크 DM 즉시 발송
+          <h3>1단계. Threads @guga.builder 팔로우하기</h3>
+          <p>
+            아래 버튼을 눌러 Threads에서 <strong>@guga.builder</strong>를 팔로우하면, 이 화면 아래에 2단계 다운로드 버튼 두 개가 즉시 열립니다.
+          </p>
+          <div class="gate-actions">
+            <a id="follow-unlock-btn" href="https://www.threads.com/@guga.builder" target="_blank" rel="noopener noreferrer" aria-controls="downloads" aria-expanded="false" class="btn emerald">🧵 Threads @guga.builder 팔로우하고 다운로드 열기 →</a>
           </div>
-          <a href="https://www.threads.net/@guga.builder" target="_blank" rel="noopener noreferrer" class="btn emerald">🧵 스레드에서 [점검표] 신청하기 →</a>
+          <div id="follow-gate-status" class="gate-status" hidden>✓ 1단계 완료 — 아래 2단계에서 체크리스트 PDF와 2주 검증표 엑셀을 바로 받을 수 있습니다.</div>
         </div>
 
-        <div class="launch-card">
-          <div>
-            <span class="eyebrow" style="margin-bottom:10px;">🔒 DM 전용 배포 · 팔로우 &amp; 댓글 [아키텍처]</span>
-            <h3>실행·감사 권한 분리 설계 체크리스트</h3>
-            <p>
-              만능 AI 1명에게 모든 권한을 주다 발생하는 환각·데이터 훼손 사고를 막기 위해, 어떤 업종과 기술 스택에도 바로 대입할 수 있는 24문항 Maker-Checker 아키텍처 검증표입니다.
-            </p>
-            <div class="launch-meta">
-              <span class="pill">Write vs Read-Only 분리</span>
-              <span class="pill">원자적 DB 보호</span>
-              <span class="pill">코어·PII 보안 봉인</span>
-              <span class="pill">Human-in-the-Loop</span>
+        <div id="downloads" class="downloads-panel" hidden>
+          <div class="downloads-head">
+            <span class="eyebrow emerald" style="margin-bottom:0;">STEP 02 · DOWNLOADS READY</span>
+            <span class="gate-note">파일명을 누르면 바로 열리거나 기기에 저장됩니다.</span>
+          </div>
+
+          <div class="launch-grid">
+            <div class="launch-card">
+              <div>
+                <span class="eyebrow emerald" style="margin-bottom:10px;">PDF · 14페이지</span>
+                <h3>AI 매장 발주 체크리스트 (PDF)</h3>
+                <p>
+                  오프라인 매장 발주·재고·마감 검증 실무에 바로 적용할 수 있는 14페이지 분량의 무료 점검표 PDF입니다.
+                </p>
+                <div class="launch-meta">
+                  <span class="pill">14페이지 PDF</span>
+                  <span class="pill">공개 범위 수정본</span>
+                  <span class="pill">바로 열람 · 인쇄</span>
+                </div>
+              </div>
+              <a href="files/ai-store-order-checklist.pdf" target="_blank" rel="noopener noreferrer" class="btn emerald">📄 체크리스트 PDF 받기 (14페이지)</a>
+            </div>
+
+            <div class="launch-card">
+              <div>
+                <span class="eyebrow" style="margin-bottom:10px;">EXCEL · .XLSX</span>
+                <h3>2주 검증표 엑셀 (v2)</h3>
+                <p>
+                  2주간 발주 예측과 실제 소진·오차를 기록하며 매장 운영 데이터를 직접 점검할 수 있는 실무용 엑셀 검증표입니다.
+                </p>
+                <div class="launch-meta">
+                  <span class="pill">2주 검증표 v2</span>
+                  <span class="pill">.xlsx 원본 파일</span>
+                  <span class="pill">엑셀 · 넘버스 호환</span>
+                </div>
+              </div>
+              <a href="files/ai-store-order-validation-sheet.xlsx" download="ai-store-order-validation-sheet.xlsx" class="btn primary">📊 2주 검증표 엑셀 받기</a>
             </div>
           </div>
-          <div class="dm-gate-box">
-            <strong>신청 방법 (3단계):</strong><br />
-            1. <strong>@guga.builder</strong> 팔로우 (비팔로우 시 DM 누락 방지)<br />
-            2. 고정 게시물 댓글에 <strong>[아키텍처]</strong> 남기기<br />
-            3. 전용 인터랙티브 웹 링크 DM 즉시 발송
-          </div>
-          <a href="https://www.instagram.com/guga.builder/" target="_blank" rel="noopener noreferrer" class="btn primary">📸 인스타에서 [아키텍처] 신청하기 →</a>
         </div>
       </div>
     </section>
@@ -1552,6 +1610,21 @@
           });
         });
       });
+
+      var followUnlockBtn = document.getElementById("follow-unlock-btn");
+      var downloadsPanel = document.getElementById("downloads");
+      var followGateStatus = document.getElementById("follow-gate-status");
+
+      if (followUnlockBtn && downloadsPanel) {
+        followUnlockBtn.addEventListener("click", function () {
+          downloadsPanel.hidden = false;
+          followUnlockBtn.setAttribute("aria-expanded", "true");
+          if (followGateStatus) {
+            followGateStatus.hidden = false;
+          }
+          downloadsPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+      }
 
       runScenario("closing", true);
     })();
