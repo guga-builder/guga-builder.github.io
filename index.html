@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>@guga.builder | AI 오퍼레이션 아키텍처 &amp; 3+7 멀티에이전트 시스템 허브</title>
+  <script data-goatcounter="https://guga-builder.goatcounter.com/count"
+          async src="https://gc.zgo.at/count.js"></script>
   <style>
     :root, [data-theme="dark"] {
       --bg: #070a11;
@@ -1299,7 +1301,7 @@
                   <span class="pill">바로 열람 · 인쇄</span>
                 </div>
               </div>
-              <a href="files/ai-store-order-checklist.pdf" target="_blank" rel="noopener noreferrer" class="btn emerald">📄 체크리스트 PDF 받기 (14페이지)</a>
+              <a id="download-pdf-btn" href="files/ai-store-order-checklist.pdf" target="_blank" rel="noopener noreferrer" data-gc-event="download-checklist-pdf" data-gc-title="체크리스트 PDF 다운로드" class="btn emerald">📄 체크리스트 PDF 받기 (14페이지)</a>
             </div>
 
             <div class="launch-card">
@@ -1315,7 +1317,7 @@
                   <span class="pill">엑셀 · 넘버스 호환</span>
                 </div>
               </div>
-              <a href="files/ai-store-order-validation-sheet.xlsx" download="ai-store-order-validation-sheet.xlsx" class="btn primary">📊 2주 검증표 엑셀 받기</a>
+              <a id="download-xlsx-btn" href="files/ai-store-order-validation-sheet.xlsx" download="ai-store-order-validation-sheet.xlsx" data-gc-event="download-validation-xlsx" data-gc-title="2주 검증표 엑셀 다운로드" class="btn primary">📊 2주 검증표 엑셀 받기</a>
             </div>
           </div>
         </div>
@@ -1625,6 +1627,25 @@
           downloadsPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
         });
       }
+
+      function trackGoatEvent(path, title) {
+        if (window.goatcounter && typeof window.goatcounter.count === "function") {
+          window.goatcounter.count({
+            path: path,
+            title: title,
+            event: true
+          });
+        }
+      }
+
+      document.querySelectorAll("[data-gc-event]").forEach(function (el) {
+        el.addEventListener("click", function () {
+          trackGoatEvent(
+            el.getAttribute("data-gc-event"),
+            el.getAttribute("data-gc-title") || el.textContent.trim()
+          );
+        });
+      });
 
       runScenario("closing", true);
     })();
